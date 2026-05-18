@@ -1,0 +1,93 @@
+version: '3'
+services:
+  mongodb:
+    image: mongo
+    ports:
+      - "27017:27017"
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "mongosh", "--eval", "db.adminCommand('ping')"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis
+    ports:
+      - "6379:6379"
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  user-service:
+    build: ./UserService
+    ports:
+      - "4000:4000"
+    environment:
+      - NODE_SERVER_POST=4000
+      - NODE_SERVER_HOST=user-service
+      - REDIS_DB_PORT=6379
+      - REDIS_DB_URL=redis
+      - MONGODB_DB_URL=mongodb://mongodb:27017/users
+      - JWT_SECRET=iosysmarketplace
+    restart: unless-stopped
+    depends_on:
+      mongodb:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  product-service:
+    build: ./ProductService
+    ports:
+      - "3000:3000"
+    environment:
+      - NODE_SERVER_POST=3000
+      - NODE_SERVER_HOST=product-service
+      - REDIS_DB_PORT=6379
+      - REDIS_DB_URL=redis
+      - MONGODB_DB_URL=mongodb://mongodb:27017/users
+      - JWT_SECRET=iosysmarketplace
+    restart: unless-stopped
+    depends_on:
+      mongodb:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  order-service:
+    build: ./OrderService
+    ports:
+      - "2000:2000"
+    environment:
+      - NODE_SERVER_POST=2000
+      - NODE_SERVER_HOST=order-service
+      - REDIS_DB_PORT=6379
+      - REDIS_DB_URL=redis
+      - MONGODB_DB_URL=mongodb://mongodb:27017/orders
+      - JWT_SECRET=iosysmarketplace
+    restart: unless-stopped
+    depends_on:
+      mongodb:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  api-service:
+    build: ./APIGateway
+    ports:
+      - "8000:8000"
+    environment:
+      - NODE_SERVER_POST=8000
+      - NODE_SERVER_HOST=api-service
+      - USER_SERVICE_URL=http://user-service:4000
+      - PRODUCT_SERVICE_URL=http://product-service:3000
+      - ORDER_SERVICE_URL=http://order-service:2000
+    restart: unless-stopped
+    depends_on:
+      - user-service
+      - product-service
+      - order-service

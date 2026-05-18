@@ -1,0 +1,12 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(git commit *)",
+      "Bash(git push *)",
+      "Bash(git fsck *)",
+      "Bash(git fetch *)",
+      "Bash(git gc *)",
+      "Bash(git config *)"
+    ]
+  }
+}
